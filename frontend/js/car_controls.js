@@ -25,7 +25,7 @@ export class CarController {
         if (!this.isGameRunning) return;
 
         switch(event.key) {
-            case 'ArrowLeft':
+            case 'ArrowLeft':              
             case 'a':
             case 'A':
                 if (this.currentLaneIndex > 0) {

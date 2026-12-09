@@ -23,6 +23,9 @@ let lastPrediction = null;
 
 const DISTANCE_BETWEEN_QUESTIONS = 180;
 
+const MAX_DELTA = 0.05;
+let lastCarZ = 0;
+
 // UI Elements
 const startScreen = document.getElementById('start-screen');
 const startBtn = document.getElementById('start-btn');
@@ -83,6 +86,7 @@ async function initGameWorld() {
 
         carController = new CarController(carMesh);
         carMesh.position.set(0, 0, 0);
+        lastCarZ = 0;
 
         if (loadingMessage) loadingMessage.innerText = "Sorular Yükleniyor...";
         gameQuestions = await startGame();
@@ -144,11 +148,13 @@ function checkCollisions() {
     if (!carController || isGameOver || isPredicting || !isGameStarted) return;
 
     const carPos = carController.getPosition();
+    const previousZ = lastCarZ;
+    lastCarZ = carPos.z;
 
     for (const zone of activeZones) {
         if (zone.passed) continue;
 
-        if (Math.abs(carPos.z - zone.z) < 2.0) {
+        if (previousZ > zone.z && carPos.z <= zone.z) {
             let selectedAnswer = "Kısmen";
 
             if (carPos.x > 3) selectedAnswer = "Evet";
@@ -220,7 +226,6 @@ async function finishGame() {
     }
 }
 
-// AI'dan gelen metni HTML olarak değil düz yazı olarak göstermek için
 function escapeHtml(text) {
     const div = document.createElement('div');
     div.textContent = text;
@@ -231,7 +236,6 @@ function escapeHtml(text) {
 function showPredictionResult(prediction, url) {
     console.log("📺 ========== showPredictionResult BAŞLADI ==========");
 
-    // Önceki overlay'leri temizle
     removeAllOverlays();
 
     const overlay = document.createElement('div');
@@ -436,6 +440,7 @@ function addNewQuestions(newQuestions) {
     const nextZone = activeZones.find(z => !z.passed);
     if (nextZone && carController) {
         carController.carMesh.position.z = nextZone.z + 100;
+        lastCarZ = carController.carMesh.position.z;
     }
 
     // Reset Game State
@@ -448,12 +453,13 @@ function addNewQuestions(newQuestions) {
 }
 
 // Camera Update
-function updateCamera() {
+function updateCamera(deltaTime) {
     if (carController && isGameStarted && !isPredicting) {
         const carPos = carController.getPosition();
-        const targetPos = new THREE.Vector3(carPos.x, carPos.y + 10, carPos.z + 20);
-        camera.position.lerp(targetPos, 0.1);
-        camera.lookAt(carPos.x, carPos.y, carPos.z - 50);
+        camera.position.z = carPos.z + 20;
+        camera.position.y = carPos.y + 10;
+        camera.position.x += (carPos.x - camera.position.x) * Math.min(1, 6 * deltaTime);
+        camera.lookAt(camera.position.x, carPos.y, carPos.z - 50);
     }
 }
 
@@ -478,17 +484,21 @@ function attachButtonSounds() {
 function animate() {
     requestAnimationFrame(animate);
 
-    const deltaTime = clock.getDelta();
+    const deltaTime = Math.min(clock.getDelta(), MAX_DELTA);
 
     if (carController && isGameStarted && !isPredicting) {
         carController.update(deltaTime);
         checkCollisions();
     }
 
-    updateCamera();
+    updateCamera(deltaTime);
     updateLight();
     renderer.render(scene, camera);
 }
+
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) clock.getDelta();
+});
 
 animate();
 attachButtonSounds();

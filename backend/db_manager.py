@@ -1,6 +1,9 @@
 import sqlite3
 
-DB_NAME = "minddrift.db"
+import os
+
+# Veritabanı backend klasöründe tutulur (terminal hangi klasörde açılırsa açılsın)
+DB_NAME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "minddrift.db")
 
 def init_db():
     conn = sqlite3.connect(DB_NAME)

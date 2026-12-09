@@ -1,4 +1,7 @@
 import os
+import re
+from urllib.parse import quote
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -7,6 +10,11 @@ from pydantic import BaseModel
 import db_manager
 import ai_manager
 from questions_data import HARDCODED_QUESTIONS
+
+# Tüm yollar bu dosyanın konumuna göre (terminal hangi klasörde açılırsa açılsın)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+GENERATED_DIR = os.path.join(BASE_DIR, "generated_pages")
+FRONTEND_DIR = os.path.join(BASE_DIR, "..", "frontend")
 
 db_manager.init_db()
 
@@ -21,8 +29,8 @@ app.add_middleware(
 )
 
 
-os.makedirs("generated_pages", exist_ok=True)
-app.mount("/generated_pages", StaticFiles(directory="generated_pages"), name="generated")
+os.makedirs(GENERATED_DIR, exist_ok=True)
+app.mount("/generated_pages", StaticFiles(directory=GENERATED_DIR), name="generated")
 
 
 class GameData(BaseModel):
@@ -32,6 +40,22 @@ class ConfirmData(BaseModel):
     answers: list[str]
     prediction: str
     html_content: str
+
+
+def safe_filename(prediction: str) -> str:
+    """Tahmini dosya adı olarak güvenli hale getirir (/, :, ? gibi karakterleri temizler)."""
+    name = re.sub(r'[\\/:*?"<>|\s]+', "_", prediction).strip("._")
+    return (name or "tahmin")[:80]
+
+
+def save_page(prediction: str, html_code: str) -> str:
+    """Üretilen sahneyi diske yazar ve tarayıcıda açılacak adresi döner."""
+    filename = safe_filename(prediction) + ".html"
+    with open(os.path.join(GENERATED_DIR, filename), "w", encoding="utf-8") as f:
+        f.write(html_code)
+    print(f"💾 generated_pages/{filename} kaydedildi")
+    return f"/generated_pages/{quote(filename)}"
+
 
 @app.get("/start-game")
 def start_game():
@@ -50,27 +74,24 @@ def predict_object(data: GameData):
     cache_res = db_manager.get_verified_prediction(data.answers)
     if cache_res["found"]:
         print("⚡ Cache'den getirildi!")
+        # Sayfa dosyası silinmiş olabilir, veritabanındaki koddan yeniden yaz
+        url = save_page(cache_res["prediction"], cache_res["html_content"])
         return {
             "source": "cache",
             "prediction": cache_res["prediction"],
-            "html_code": cache_res['html_content'],
-            "url": f"http://localhost:8000/generated_pages/{cache_res['prediction']}.html"
+            "html_code": cache_res["html_content"],
+            "url": url
         }
 
     print("🤖 AI Düşünüyor...")
     ai_res = ai_manager.generate_prediction_and_code(data.answers)
-    
-    # Diske yaz
-    filename = f"generated_pages/{ai_res['prediction']}.html"
-    with open(filename, "w", encoding="utf-8") as f:
-        f.write(ai_res['html_code'])
-    print(f"💾 {filename} kaydedildi")
+    url = save_page(ai_res["prediction"], ai_res["html_code"])
         
     return {
         "source": "ai",
         "prediction": ai_res["prediction"],
-        "html_code": ai_res['html_code'],
-        "url": f"http://localhost:8000/generated_pages/{ai_res['prediction']}.html"
+        "html_code": ai_res["html_code"],
+        "url": url
     }
 
 @app.post("/continue-game")
@@ -97,3 +118,8 @@ def confirm_success(data: ConfirmData):
     )
     print(f"✅ Başarı kaydedildi: {data.prediction}")
     return {"status": "saved"}
+
+
+# Oyunun kendisi (frontend) da aynı sunucudan açılır: http://localhost:8000
+# Bu satır en sonda olmalı, yoksa yukarıdaki API adreslerini gölgeler.
+app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")

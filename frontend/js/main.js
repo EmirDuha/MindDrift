@@ -220,6 +220,13 @@ async function finishGame() {
     }
 }
 
+// AI'dan gelen metni HTML olarak değil düz yazı olarak göstermek için
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
 // Prediction Result Overlay
 function showPredictionResult(prediction, url) {
     console.log("📺 ========== showPredictionResult BAŞLADI ==========");
@@ -246,7 +253,7 @@ function showPredictionResult(prediction, url) {
 
     overlay.innerHTML = `
         <h1 style="color: #00ffcc; font-size: 42px; margin-bottom: 10px; text-align: center;">🎯 Tahminim:</h1>
-        <h2 style="color: white; font-size: 56px; margin-bottom: 40px; text-align: center;">${prediction}</h2>
+        <h2 style="color: white; font-size: 56px; margin-bottom: 40px; text-align: center;">${escapeHtml(prediction)}</h2>
 
         <div style="display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; padding: 20px;">
             <button id="btn-view-3d" style="

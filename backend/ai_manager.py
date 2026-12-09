@@ -1,19 +1,35 @@
 import os
-import google.generativeai as genai
-from dotenv import load_dotenv
 import json
 import traceback
+from dotenv import load_dotenv
+from google import genai
 
-load_dotenv()
+# .env dosyası backend klasöründe aranır (terminal hangi klasörde açılırsa açılsın)
+load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
+
 API_KEY = os.getenv("GEMINI_API_KEY")
+MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
 
 if not API_KEY:
-    print("⚠️  GEMINI_API_KEY .env dosyasında bulunmuyor!")
+    print("⚠️  GEMINI_API_KEY bulunamadı! backend/.env dosyasını oluşturun (.env.example'a bakın).")
 else:
-    print(f"✅ API Key yüklendi: {API_KEY[:10]}...")
+    print(f"✅ API Key yüklendi. Model: {MODEL_NAME}")
 
-genai.configure(api_key=API_KEY)
-MODEL_NAME = "gemini-2.5-flash" 
+_client = None
+
+def _get_client():
+    """Gemini istemcisini ilk ihtiyaç anında oluşturur."""
+    global _client
+    if _client is None:
+        if not API_KEY:
+            raise RuntimeError("GEMINI_API_KEY tanımlı değil. backend/.env dosyasına API anahtarınızı ekleyin.")
+        _client = genai.Client(api_key=API_KEY)
+    return _client
+
+def _ask(prompt: str) -> str:
+    """Modele bir prompt gönderir ve metin cevabı döner."""
+    response = _get_client().models.generate_content(model=MODEL_NAME, contents=prompt)
+    return (response.text or "").strip()
 
 def generate_prediction_and_code(answers: list):
     """
@@ -22,8 +38,7 @@ def generate_prediction_and_code(answers: list):
     """
     try:
         print("🔄 AI Tahmin Modeli başlatılıyor...")
-        model = genai.GenerativeModel(MODEL_NAME)
-        
+
         # ADIM 1: Tahmin
         guess_prompt = f"""
 Kullanıcının sorulara verdiği cevaplar: {answers}
@@ -34,8 +49,10 @@ GÖREV: Sadece nesnenin adını tahmin et. BAŞKA HİÇBİR ŞEY YAZMA.
 CEVAP (sadece nesne adı):"""
         
         print("🤖 Tahmin yapılıyor...")
-        guess_res = model.generate_content(guess_prompt)
-        prediction = guess_res.text.strip()
+        prediction = _ask(guess_prompt)
+        # Modelin eklediği tırnak, nokta vb. işaretleri temizle, sadece ilk satırı al
+        lines = [l.strip().strip('"\'.!*` ') for l in prediction.splitlines() if l.strip()]
+        prediction = lines[0] if lines and lines[0] else "Bilinmiyor"
         print(f"✅ AI Tahmini: {prediction}")
 
         code_prompt = f"""
@@ -69,8 +86,8 @@ CEVAP (sadece nesne adı):"""
         Sadece saf HTML kodu ver. Markdown (```html) kullanma.
         """
         
-        code_res = model.generate_content(code_prompt)
-        clean_code = code_res.text.replace("```html", "").replace("```", "").strip()
+        code_text = _ask(code_prompt)
+        clean_code = code_text.replace("```html", "").replace("```", "").strip()
         
         return {"prediction": prediction, "html_code": clean_code}
 
@@ -88,8 +105,7 @@ CEVAP (sadece nesne adı):"""
 def generate_followup_questions(answers: list):
     try:
         print("🔄 5 Yeni Soru üretiliyor...")
-        model = genai.GenerativeModel(MODEL_NAME)
-        
+
         prompt = f"""Kullanıcının cevapları: {answers}
 
 5 YENİ ve AYIRT EDİCİ soru üret. Cevapları JSON formatında döndür.
@@ -99,10 +115,8 @@ FORMAT (sadece JSON):
 
 JSON:"""
         
-        response = model.generate_content(prompt)
-        
         # Markdown cleanup
-        text = response.text.strip()
+        text = _ask(prompt)
         if text.startswith("```json"):
             text = text[7:]
         if text.startswith("```"):

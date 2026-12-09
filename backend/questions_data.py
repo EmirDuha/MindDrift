@@ -13,5 +13,5 @@ HARDCODED_QUESTIONS = [
     {"id": 12, "text": "Oda sıcaklığında akışkan mı?"},
     {"id": 13, "text": "Neredeyse herkesin buna erişimi var mı?"},
     {"id": 14, "text": "Belirgin bir rengi var mı?"},
-    {"id": 15, "text": "Suyla doğrudan ilişkili mi"},    
+    {"id": 15, "text": "Suyla doğrudan ilişkili mi?"},    
 ]

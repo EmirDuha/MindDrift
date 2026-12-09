@@ -3,8 +3,11 @@
  * Frontend ekibi fetch/url detaylarıyla uğraşmaz, buradaki fonksiyonları kullanır.
  */
 
-// Geliştirme ortamı (Localhost). Deploy edersek burası değişecek.
-const BASE_URL = "http://localhost:8000"; 
+// Oyun backend'in kendisinden açılıyorsa (http://localhost:8000) aynı adresi kullan,
+// dosya olarak açıldıysa varsayılan olarak localhost:8000'e bağlan.
+const BASE_URL = window.location.protocol.startsWith("http")
+    ? window.location.origin
+    : "http://localhost:8000";
 
 /**
  * GAME START
@@ -21,7 +24,7 @@ export async function startGame() {
         return data.questions;
     } catch (error) {
         console.error("❌ Oyun başlatılamadı:", error);
-        alert("Backend sunucusuna ulaşılamıyor! Lütfen 'backend' klasöründe terminali açıp 'uvicorn main:app --reload' yazdığınızdan emin olun.");
+        alert("Backend sunucusuna ulaşılamıyor! 'backend' klasöründe 'uvicorn main:app --reload' komutunu çalıştırıp oyunu http://localhost:8000 adresinden açtığınızdan emin olun.");
         return [];
     }
 }

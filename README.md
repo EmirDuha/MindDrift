@@ -1,57 +1,76 @@
 # 🏎️ MindDrift: Generative 3D Guessing Game
 
-**MindDrift**, klasik arcade sürüş mekaniklerini modern **Üretken Yapay Zeka (Generative AI)** ile birleştiren, web tabanlı etkileşimli bir simülasyon projesidir.
+**MindDrift** is a browser-based 3D game that combines arcade driving with **generative AI**. You think of an object, answer the AI's questions by driving through lanes, and at the end the AI guesses your object and **writes the Three.js code to render it in 3D, live**.
 
-> **Konsept:** Kullanıcı, fiziksel bir nesneyi zihninde tutar ve 3D bir dünyada araba sürerek yapay zekanın sorularını cevaplar. Oyunun sonunda AI, tahmin ettiği nesneyi **canlı olarak kodlar** ve 3D bir sahne olarak render eder.
+<!-- Add a short gameplay GIF here, e.g.: ![MindDrift gameplay](docs/demo.gif) -->
+
+> **Team project.** I built the **entire frontend**: the 3D world, driving and camera, game flow, UI, audio and the connection to the backend. The backend (FastAPI, Gemini integration, SQLite cache) was built by my teammates. Details in [My Role](#-my-role).
+
+> The game's interface and questions are in Turkish.
 
 ---
 
-## 🎮 Nasıl Oynanır?
+## 🎮 How to Play
 
-1. Aklından bir nesne tut ve **OYNA**'ya bas.
-2. Araba sürekli ileri gider. Her sorunun önünde üç şerit vardır; geçtiğin şerit cevabın olur:
+1. Think of an object and press **OYNA** (Play).
+2. The car drives forward on its own. Before each question there are three lanes, and the lane you pass through is your answer:
 
-   | Şerit | Cevap | Tuş |
+   | Lane | Answer | Key |
    |---|---|---|
-   | Sol | **Hayır** | `A` / `←` |
-   | Orta | **Kısmen** | şeridi değiştirme |
-   | Sağ | **Evet** | `D` / `→` |
+   | Left | **No** | `A` / `←` |
+   | Center | **Partly** | stay in lane |
+   | Right | **Yes** | `D` / `→` |
 
-3. 15 sorunun ardından AI nesneni tahmin eder ve onu **Three.js koduyla sıfırdan çizer**.
-4. Sonuç ekranında:
-   - **👁️ 3D Görüntüle:** AI'ın ürettiği 3D sahneyi yeni sekmede açar.
-   - **✅ Doğru Bildin:** Tahmin kaydedilir. Aynı cevaplar tekrar gelirse AI'a sorulmadan anında gösterilir.
-   - **❌ Yanlış – 5 Soru Daha:** AI cevaplarına göre 5 yeni soru üretir ve yol uzar.
-
----
-
-## ✨ Özellikler
-
-- **3D sürüş:** Three.js ile hazırlanmış şeritli yol, soru tabelaları ve low-poly araba modeli
-- **AI tahmini:** Google Gemini cevaplarına bakarak nesneyi tahmin eder
-- **Canlı kod üretimi:** AI, tahmin ettiği nesne için çalışan bir Three.js sahnesi yazar
-- **Dinamik sorular:** Tahmin yanlışsa AI yeni ve ayırt edici sorular üretir
-- **Önbellek:** Doğrulanmış tahminler SQLite'a kaydedilir, aynı cevaplar AI'a tekrar sorulmaz
-- **Ses ve müzik:** Arka plan müziği, cevap, düşünme ve kazanma efektleri
+3. After 15 questions, the AI guesses your object and **draws it from scratch with Three.js code**.
+4. On the result screen:
+   - **👁️ View in 3D:** opens the AI-generated 3D scene in a new tab.
+   - **✅ Correct:** the guess is saved. If the same answers come up again, the result is shown instantly without asking the AI.
+   - **❌ Wrong – 5 More Questions:** the AI generates 5 new questions based on your answers, and the road extends.
 
 ---
 
-## 🛠️ Kurulum
+## 🙋 My Role
 
-**Gereksinimler**
+I designed and wrote everything in the `frontend/` folder:
+
+- **3D world (Three.js):** lane-based road, fog, a shadow-casting sun light that follows the car, and a road that extends itself when new questions are added
+- **Question signs and lane walls:** text drawn on canvas and turned into textures, with automatic line wrapping for long questions
+- **Car and controls:** low-poly GLB car model, smooth lane switching with keyboard input
+- **Camera:** a chase camera that smoothly follows the car
+- **Game logic:** detecting which lane the car passes each question in, tracking progress, and handling the "5 more questions" flow
+- **UI:** start, loading and result screens, and the overlay that opens the AI-generated 3D scene
+- **Audio:** background music, answer, "thinking" and win sound effects
+- **API client:** all communication between the game and the FastAPI backend
+
+---
+
+## ✨ Features
+
+- **3D driving:** lane-based road, question signs and a low-poly car built with Three.js
+- **AI guessing:** Google Gemini guesses the object from your answers
+- **Live code generation:** the AI writes a working Three.js scene for its guess
+- **Dynamic questions:** if the guess is wrong, the AI generates new, more specific questions
+- **Caching:** confirmed guesses are stored in SQLite, so the same answers don't call the AI again
+- **Sound and music:** background music plus answer, thinking and win effects
+
+---
+
+## 🛠️ Setup
+
+**Requirements**
 
 - [Python 3.10+](https://www.python.org/downloads/)
-- Bir **Google Gemini API anahtarı**. [Google AI Studio](https://aistudio.google.com/apikey)'dan ücretsiz alınabilir.
-- Modern bir tarayıcı (Chrome, Edge, Firefox). Three.js internetten yüklendiği için internet bağlantısı gerekir.
+- A **Google Gemini API key**, available for free from [Google AI Studio](https://aistudio.google.com/apikey)
+- A modern browser (Chrome, Edge, Firefox). Three.js loads from a CDN, so an internet connection is required.
 
-**1. Projeyi indir**
+**1. Clone the project**
 
 ```
 git clone https://github.com/EmirDuha/MindDrift.git
 cd MindDrift/backend
 ```
 
-**2. Sanal ortam oluştur ve paketleri kur**
+**2. Create a virtual environment and install packages**
 
 ```
 python -m venv venv
@@ -60,76 +79,76 @@ venv\Scripts\activate        # Windows
 pip install -r requirements.txt
 ```
 
-**3. API anahtarını ekle**
+**3. Add your API key**
 
-`backend/.env.example` dosyasını `backend/.env` adıyla kopyala ve anahtarını yaz:
+Copy `backend/.env.example` to `backend/.env` and add your key:
 
 ```
-GEMINI_API_KEY=senin_api_anahtarin
+GEMINI_API_KEY=your_api_key
 ```
 
-**4. Sunucuyu başlat**
+**4. Start the server**
 
 ```
 uvicorn main:app --reload
 ```
 
-**5. Oyna!**
+**5. Play!**
 
-Tarayıcıda **http://localhost:8000** adresini aç.
+Open **http://localhost:8000** in your browser.
 
-> `index.html` dosyasını çift tıklayarak açma. Tarayıcılar dosyadan açılan sayfalarda 3D modeli ve sesleri yüklemeyi engeller. Oyun sunucu üzerinden açılmalıdır.
+> Don't open `index.html` by double-clicking it. Browsers block loading the 3D model and sounds from local files, so the game must be served through the server.
 
 ---
 
-## ⚙️ Ayarlar
+## ⚙️ Configuration
 
-`backend/.env` dosyasında:
+In `backend/.env`:
 
-| Değişken | Açıklama | Varsayılan |
+| Variable | Description | Default |
 |---|---|---|
-| `GEMINI_API_KEY` | Gemini API anahtarı (zorunlu) | — |
-| `GEMINI_MODEL` | Kullanılacak Gemini modeli | `gemini-3.8-flash` |
+| `GEMINI_API_KEY` | Gemini API key (required) | — |
+| `GEMINI_MODEL` | Gemini model to use | `gemini-3.8-flash` |
 
 ---
 
-## 📁 Proje Yapısı
+## 📁 Project Structure
 
 ```
 MindDrift/
 ├── backend/
-│   ├── main.py            # FastAPI sunucusu: API + oyun dosyalarını sunar
-│   ├── ai_manager.py      # Gemini ile tahmin, 3D kod ve yeni soru üretimi
-│   ├── db_manager.py      # Doğrulanmış tahminlerin SQLite önbelleği
-│   ├── questions_data.py  # Başlangıçtaki 15 sabit soru
+│   ├── main.py            # FastAPI server: API + serves the game files
+│   ├── ai_manager.py      # Guessing, 3D code and new questions with Gemini
+│   ├── db_manager.py      # SQLite cache of confirmed guesses
+│   ├── questions_data.py  # The 15 fixed starting questions
 │   ├── requirements.txt
-│   └── .env.example       # API anahtarı şablonu
+│   └── .env.example       # API key template
 └── frontend/
     ├── index.html
     ├── style.css
     ├── js/
-    │   ├── main.js          # Oyun akışı, soru bölgeleri, sonuç ekranları
-    │   ├── scene.js         # Three.js sahnesi: yol, tabelalar, araba
-    │   ├── car_controls.js  # Şerit değiştirme ve sürüş
-    │   ├── audio_manager.js # Müzik ve ses efektleri
-    │   └── api_client.js    # Backend ile iletişim
-    └── assets/            # Araba modeli ve sesler
+    │   ├── main.js          # Game flow, question zones, result screens
+    │   ├── scene.js         # Three.js scene: road, signs, car
+    │   ├── car_controls.js  # Lane switching and driving
+    │   ├── audio_manager.js # Music and sound effects
+    │   └── api_client.js    # Communication with the backend
+    └── assets/            # Car model and sounds
 ```
 
-**API uç noktaları**
+**API endpoints**
 
-| Metot | Adres | Açıklama |
+| Method | Path | Description |
 |---|---|---|
-| `GET` | `/start-game` | İlk 15 soruyu döner |
-| `POST` | `/predict` | Cevaplara göre tahmin ve 3D sahne üretir |
-| `POST` | `/continue-game` | Yanlış tahminden sonra 5 yeni soru üretir |
-| `POST` | `/confirm-success` | Doğru tahmini önbelleğe kaydeder |
+| `GET` | `/start-game` | Returns the first 15 questions |
+| `POST` | `/predict` | Returns a guess and a 3D scene based on the answers |
+| `POST` | `/continue-game` | Generates 5 new questions after a wrong guess |
+| `POST` | `/confirm-success` | Saves a correct guess to the cache |
 
 ---
 
-## 🔧 Kullanılan Teknolojiler
+## 🔧 Tech Stack
 
 - **Frontend:** JavaScript (ES Modules), [Three.js](https://threejs.org/)
 - **Backend:** Python, [FastAPI](https://fastapi.tiangolo.com/), Uvicorn
-- **Yapay Zeka:** Google Gemini ([google-genai](https://github.com/googleapis/python-genai) SDK)
-- **Veritabanı:** SQLite
+- **AI:** Google Gemini ([google-genai](https://github.com/googleapis/python-genai) SDK)
+- **Database:** SQLite
